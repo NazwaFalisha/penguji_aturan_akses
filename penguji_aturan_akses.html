@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aman atau Bocor? Penguji Aturan Akses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F2F8FF;--panel:#FFFFFF;--panel2:#E8F2FF;--line:#C9DDF5;--ink:#12305A;--muted:#5A7396;--hl:#1A73D9;--ok:#0B7A57;--bad:#C0392B;--warn:#A65F00}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:400 16px/1.6 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 420px at 12% -8%,#CFE6FF 0,transparent 70%) no-repeat,radial-gradient(#CBDDF3 1.2px,transparent 1.4px) 0 0/26px 26px,var(--bg);min-height:100vh}
+main{max-width:900px;margin:0 auto;padding:44px 20px 64px}
+.tag{display:inline-block;font:600 12px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--hl);border:1px solid var(--hl);border-radius:99px;padding:7px 12px;margin-bottom:16px}
+h1{font:800 clamp(42px,9vw,76px)/.98 "Bricolage Grotesque",Georgia,serif;margin:0 0 14px;letter-spacing:-.03em}
+h1 span{background:linear-gradient(90deg,#1A73D9,#18B5C9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);max-width:58ch;margin:0 0 30px;font-size:17px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 6px 24px rgba(26,80,160,.08)}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
+button{font:500 15px/1 "Public Sans",system-ui,sans-serif;cursor:pointer;color:var(--ink);background:transparent;border:0;border-radius:9px}
+.seg button{padding:10px 16px;color:var(--muted)}
+.seg button.on{background:var(--hl);color:#fff;font-weight:600}
+label{display:block;font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin:0 0 6px}
+input[type=text]{width:100%;font:500 22px/1.2 "IBM Plex Mono",ui-monospace,Consolas,monospace;padding:15px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);caret-color:var(--hl)}
+input::placeholder{color:#9BB2D1}
+input:focus{border-color:var(--hl);outline:0}
+.grp{margin-bottom:14px}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 16px}
+.keys button{font:500 19px/1 "IBM Plex Mono",monospace;min-width:44px;padding:11px 13px;background:var(--panel2);border:1px solid var(--line)}
+.keys button:hover{border-color:var(--hl)}
+.keys .op{color:var(--hl)}
+.go{width:100%;padding:16px;font-size:17px;font-weight:600;background:var(--hl);color:#fff;border-radius:12px}
+.go:hover{filter:brightness(1.07)}
+button:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.note{font-size:14px;color:var(--muted);margin:14px 0 0}
+.note b{color:var(--ink);font-weight:600}
+h2{font:700 14px/1 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:30px 0 12px}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.case{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:block;width:100%}
+.case{box-shadow:0 2px 10px rgba(26,80,160,.06)}
+.case:hover{border-color:var(--hl);transform:translateY(-2px)}
+.case i{display:block;font:600 11px/1 "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+.case b{display:block;font:700 17px/1.2 "Bricolage Grotesque",Georgia,serif;margin-bottom:6px}
+.case code{font:500 14px "IBM Plex Mono",monospace;color:var(--muted)}
+.case.ok i{color:var(--ok)}.case.bad i{color:var(--bad)}.case.warn i{color:var(--warn)}.case.eq i{color:var(--hl)}
+#err{color:var(--bad);font-weight:500;min-height:1.5em;margin:14px 0 0}
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;border-radius:18px;padding:22px;margin-top:8px;border:1px solid;animation:rise .45s ease both}
+.verdict svg{width:78px;height:78px}
+.verdict small{font:600 12px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.verdict strong{display:block;font:800 clamp(30px,6vw,46px)/1.05 "Bricolage Grotesque",Georgia,serif;margin:6px 0 8px}
+.verdict p{margin:0;color:var(--ink);opacity:.9}
+.verdict.ok{color:var(--ok);background:#E3F7EF;border-color:#A8E3CB}
+.verdict.bad{color:var(--bad);background:#FDEBE8;border-color:#F2B8B1}
+.verdict.warn{color:var(--warn);background:#FFF3DC;border-color:#F0CF93}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.chips span{font:500 13px "IBM Plex Mono",monospace;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:7px 12px}
+.peta{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px}
+.peta i{width:22px;height:22px;border-radius:6px;background:var(--panel2);border:1px solid var(--line)}
+.peta i.t{background:var(--ok);border-color:var(--ok)}
+.peta i.x{background:var(--bad);border-color:var(--bad)}
+.cap{font-size:13px;color:var(--muted);margin:0}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-top:14px}
+table{border-collapse:collapse;width:100%;font:500 15px "IBM Plex Mono",ui-monospace,Consolas,monospace}
+th,td{padding:10px 14px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{background:var(--panel2);color:var(--muted);font-weight:600}
+th.r,td.rc{border-left:2px solid var(--hl)}
+th.r{color:var(--hl)}
+tbody tr{animation:rise .35s ease both}
+tbody tr:hover td{background:var(--panel2)}
+tbody tr:last-child td{border-bottom:0}
+tr.diff td{background:#FDEBE8}
+.pill{display:inline-block;min-width:30px;padding:3px 0;border-radius:7px;font-weight:600}
+.pill.t{background:#DDF5EA;color:var(--ok)}
+.pill.f{background:#EAF1FB;color:#7C93B5}
+.hero{display:flex;gap:24px;align-items:center;justify-content:space-between}
+.heroicon{flex:0 0 auto;width:clamp(84px,18vw,140px);color:var(--hl);animation:float 4s ease-in-out infinite}
+.heroicon svg{width:100%;height:auto;display:block;filter:drop-shadow(0 12px 16px rgba(26,115,217,.22))}
+.heroicon.ok{color:var(--ok)}.heroicon.bad{color:var(--bad)}.heroicon.warn{color:var(--warn)}
+.heroicon.go svg{animation:pop .5s ease both}.heroicon.bad.go svg{animation:shake .6s ease both}
+.peta i{animation:pop .35s ease both}
+.peta i.cur{outline:3px solid var(--hl);outline-offset:2px}
+tr.cur td{background:#D6E8FF!important}
+.sws{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.sw{position:relative;display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;font-size:14px}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.trk{width:42px;height:24px;border-radius:99px;background:#B7C9E2;position:relative;transition:background .2s;flex:none}
+.trk::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw input:checked+.trk{background:var(--ok)}
+.sw input:checked+.trk::after{transform:translateX(18px)}
+.sw input:focus-visible+.trk{outline:3px solid var(--hl);outline-offset:2px}
+.lamp{display:flex;align-items:center;gap:12px;border-radius:14px;padding:14px 18px;font:800 20px/1 "Bricolage Grotesque",Georgia,serif;letter-spacing:.03em;transition:background .25s,color .25s}
+.lamp.ok{background:#E3F7EF;color:var(--ok)}.lamp.no{background:#FDEBE8;color:var(--bad)}
+.lamp .dot{width:14px;height:14px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes shake{20%{transform:translateX(-7px) rotate(-5deg)}40%{transform:translateX(7px) rotate(5deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 currentColor}70%{box-shadow:0 0 0 12px transparent}100%{box-shadow:0 0 0 0 transparent}}
+footer{margin-top:44px;color:var(--muted);font-size:13px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:520px){.verdict{grid-template-columns:1fr}.verdict svg{width:60px;height:60px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="hero"><div><span class="tag">Matematika Diskrit, Logika Proposisi</span>
+<h1>Aman atau <span>Bocor?</span></h1>
+<p class="lead">Ketik aturan keamanan akun sebagai ekspresi logika. Tabel kebenaran akan memeriksa semua kemungkinan kondisi dan menyatakan aturanmu wajar, bocor, atau mati.</p></div><div class="heroicon" id="hero" aria-hidden="true"></div></div>
+
+<section class="card">
+  <div class="seg"><button class="on" id="m1">Uji satu aturan</button><button id="m2">Uji ekuivalensi</button></div>
+  <div class="grp"><label for="a" id="la">ATURAN AKSES</label>
+    <input id="a" type="text" autocomplete="off" spellcheck="false" placeholder="p ∧ (q ∨ r)"></div>
+  <div class="grp" id="gb" style="display:none"><label for="b">ATURAN PEMBANDING</label>
+    <input id="b" type="text" autocomplete="off" spellcheck="false" placeholder="¬p ∨ ¬q"></div>
+  <div class="keys" aria-label="Tombol simbol">
+    <button data-i="p">p</button><button data-i="q">q</button><button data-i="r">r</button>
+    <button class="op" data-i="¬">¬</button><button class="op" data-i=" ∧ ">∧</button><button class="op" data-i=" ∨ ">∨</button>
+    <button class="op" data-i=" → ">→</button><button class="op" data-i=" ↔ ">↔</button>
+    <button data-i="(">(</button><button data-i=")">)</button>
+    <button id="del" aria-label="Hapus satu karakter">⌫</button><button id="clr">Kosongkan</button>
+  </div>
+  <button class="go" id="go">Uji aturan</button>
+  <p class="note"><b>Pemisalan:</b> p = password benar, q = OTP benar, r = perangkat terpercaya. Boleh juga mengetik and, or, not, -&gt;, &lt;-&gt;, &amp;, |, !</p>
+</section>
+
+<h2>Coba kasus contoh</h2>
+<div class="cases">
+  <button class="case ok" data-s="1"><i>Wajar</i><b>Login normal</b><code>p ∧ (q ∨ r)</code></button>
+  <button class="case bad" data-s="2"><i>Bocor</i><b>Aturan salah tulis</b><code>p ∨ ¬p</code></button>
+  <button class="case warn" data-s="3"><i>Mati</i><b>Aturan bertabrakan</b><code>p ∧ ¬p</code></button>
+  <button class="case eq" data-s="4"><i>Ekuivalensi</i><b>Hukum De Morgan</b><code>¬(p ∧ q) dan ¬p ∨ ¬q</code></button>
+</div>
+
+<p id="err" role="alert"></p>
+<div id="out" aria-live="polite"></div>
+<footer>Proyek akhir Matematika Diskrit, Sistem Informasi. Aplikasi ini media belajar logika proposisi, bukan alat audit sistem login yang sebenarnya.</footer>
+</main>
+
+<script>
+/* ===== LOGIKA: tokenizer, parser, evaluator ===== */
+var KATA = {and: "∧", dan: "∧", or: "∨", atau: "∨", not: "¬", tidak: "¬"};
+var SIMBOL = {"∧": "∧", "&": "∧", "^": "∧", "∨": "∨", "|": "∨", "¬": "¬", "!": "¬", "~": "¬", "→": "→", "↔": "↔"};
+
+function tokenize(s) {
+  var t = [], i = 0;
+  s = s.toLowerCase();
+  while (i < s.length) {
+    var c = s[i], tiga = s.substr(i, 3), dua = s.substr(i, 2);
+    if (/\s/.test(c)) { i++; continue; }
+    if (tiga === "<->" || tiga === "<=>") { t.push({k: "op", v: "↔"}); i += 3; continue; }
+    if (dua === "->" || dua === "=>") { t.push({k: "op", v: "→"}); i += 2; continue; }
+    if (SIMBOL[c]) { t.push({k: "op", v: SIMBOL[c]}); i++; continue; }
+    if (c === "(" || c === ")") { t.push({k: c}); i++; continue; }
+    if (/[a-z]/.test(c)) {
+      var j = i;
+      while (j < s.length && /[a-z]/.test(s[j])) j++;
+      var w = s.slice(i, j);
+      if (KATA[w]) t.push({k: "op", v: KATA[w]});
+      else if (w.length === 1) t.push({k: "var", v: w});
+      else throw new Error("Kata “" + w + "” tidak dikenali. Pakai satu huruf untuk satu pernyataan, misalnya p, q, r.");
+      i = j; continue;
+    }
+    throw new Error("Karakter “" + c + "” tidak dikenali.");
+  }
+  return t;
+}
+
+function parse(tokens) {
+  var pos = 0;
+  function isOp(v) { var t = tokens[pos]; return t && t.k === "op" && t.v === v; }
+  function iff() { var l = imp(); while (isOp("↔")) { pos++; l = {t: "bin", op: "↔", l: l, r: imp()}; } return l; }
+  function imp() { var l = or(); if (isOp("→")) { pos++; return {t: "bin", op: "→", l: l, r: imp()}; } return l; }
+  function or() { var l = and(); while (isOp("∨")) { pos++; l = {t: "bin", op: "∨", l: l, r: and()}; } return l; }
+  function and() { var l = not(); while (isOp("∧")) { pos++; l = {t: "bin", op: "∧", l: l, r: not()}; } return l; }
+  function not() { if (isOp("¬")) { pos++; return {t: "not", x: not()}; } return prim(); }
+  function prim() {
+    var t = tokens[pos];
+    if (!t) throw new Error("Ekspresi belum lengkap.");
+    if (t.k === "var") { pos++; return {t: "var", n: t.v}; }
+    if (t.k === "(") {
+      pos++;
+      var e = iff();
+      if (!tokens[pos] || tokens[pos].k !== ")") throw new Error("Ada tanda kurung buka yang belum ditutup.");
+      pos++; return e;
+    }
+    throw new Error("Ekspresi tidak valid: ada operator atau kurung di tempat yang salah.");
+  }
+  var tree = iff();
+  if (pos < tokens.length) {
+    throw new Error(tokens[pos].k === ")" ? "Ada tanda kurung tutup yang berlebih." : "Pastikan ada operator di antara dua pernyataan.");
+  }
+  return tree;
+}
+
+function siapkan(src) {
+  if (!src.trim()) throw new Error("Ekspresi masih kosong.");
+  return parse(tokenize(src));
+}
+
+function ev(n, env) {
+  if (n.t === "var") return env[n.n];
+  if (n.t === "not") return !ev(n.x, env);
+  var a = ev(n.l, env), b = ev(n.r, env);
+  if (n.op === "∧") return a && b;
+  if (n.op === "∨") return a || b;
+  if (n.op === "→") return !a || b;
+  return a === b;
+}
+
+function str(n) {
+  function w(x) { return x.t === "bin" ? "(" + str(x) + ")" : str(x); }
+  if (n.t === "var") return n.n;
+  if (n.t === "not") return "¬" + w(n.x);
+  return w(n.l) + " " + n.op + " " + w(n.r);
+}
+
+function kumpulVar(n, s) {
+  if (n.t === "var") s[n.n] = 1;
+  else if (n.t === "not") kumpulVar(n.x, s);
+  else { kumpulVar(n.l, s); kumpulVar(n.r, s); }
+}
+
+function langkah(n, out, seen) {
+  if (n.t === "var") return;
+  if (n.t === "not") langkah(n.x, out, seen);
+  else { langkah(n.l, out, seen); langkah(n.r, out, seen); }
+  var k = str(n);
+  if (!seen[k]) { seen[k] = 1; out.push(n); }
+}
+
+function namaVar(trees) {
+  var s = {};
+  trees.forEach(function (t) { kumpulVar(t, s); });
+  var names = Object.keys(s).sort();
+  if (names.length > 6) throw new Error("Maksimal 6 pernyataan (64 baris). Ekspresimu memakai " + names.length + ".");
+  return names;
+}
+
+function semuaKondisi(names) {
+  var n = names.length, out = [];
+  for (var i = 0; i < (1 << n); i++) {
+    var env = {};
+    for (var j = 0; j < n; j++) env[names[j]] = !((i >> (n - 1 - j)) & 1);
+    out.push(env);
+  }
+  return out;
+}
+
+function hitungSatu(src) {
+  var tree = siapkan(src), names = namaVar([tree]);
+  var steps = []; langkah(tree, steps, {});
+  if (!steps.length) steps = [tree];
+  var rows = semuaKondisi(names).map(function (env) {
+    return {
+      v: names.map(function (x) { return env[x]; }),
+      s: steps.map(function (n) { return ev(n, env); })
+    };
+  });
+  var nT = rows.filter(function (r) { return r.s[r.s.length - 1]; }).length;
+  var jenis = nT === rows.length ? "tautologi" : nT === 0 ? "kontradiksi" : "kontingensi";
+  return {names: names, labels: steps.map(str), rows: rows, nT: nT, n: rows.length, jenis: jenis, tree: tree};
+}
+
+function hitungDua(sa, sb) {
+  var ta = siapkan(sa), tb = siapkan(sb), names = namaVar([ta, tb]);
+  var diff = 0, contoh = "";
+  var rows = semuaKondisi(names).map(function (env) {
+    var a = ev(ta, env), b = ev(tb, env), beda = a !== b;
+    if (beda) {
+      diff++;
+      if (!contoh) contoh = names.map(function (x) { return x + " = " + (env[x] ? "T" : "F"); }).join(", ");
+    }
+    return {v: names.map(function (x) { return env[x]; }), a: a, b: b, beda: beda};
+  });
+  return {names: names, la: str(ta), lb: str(tb), rows: rows, diff: diff, n: rows.length, contoh: contoh, sama: diff === 0};
+}
+
+/* ===== UI ===== */
+function $(id) { return document.getElementById(id); }
+var BODY = '<rect x="10" y="22" width="28" height="20" rx="5" fill="currentColor"/>';
+var IKON = {
+  ok: '<svg viewBox="0 0 48 48" aria-hidden="true">' + BODY + '<path d="M16 22v-6a8 8 0 0116 0v6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M19 32l4 4 7-8" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  bad: '<svg viewBox="0 0 48 48" aria-hidden="true">' + BODY + '<path d="M16 22v-6a8 8 0 0115.5-2.8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M24 27v7" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="38" r="1.2" fill="#FFFFFF" stroke="#FFFFFF"/></svg>',
+  warn: '<svg viewBox="0 0 48 48" aria-hidden="true">' + BODY + '<path d="M16 22v-6a8 8 0 0116 0v6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M19.5 28.5l9 9M28.5 28.5l-9 9" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  eq: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="4"/><path d="M15 19h18M15 29h18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',
+  ne: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="4"/><path d="M15 19h18M15 29h18M29 13L19 35" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>'
+};
+
+var PEM = {p: "password benar", q: "OTP benar", r: "perangkat terpercaya"};
+function kunci(vals) { return vals.map(function (v) { return v ? "T" : "F"; }).join(""); }
+function setHero(cls, ikon) {
+  var el = $("hero");
+  el.className = "heroicon " + (cls || "");
+  el.innerHTML = ikon || IKON.ok;
+  if (cls) { void el.offsetWidth; el.className += " go"; }
+}
+function simHtml(r) {
+  var sw = r.names.map(function (n) {
+    return '<label class="sw"><input type="checkbox" data-v="' + n + '" checked><span class="trk"></span><span><b>' + n + "</b> " + (PEM[n] || "pernyataan " + n) + "</span></label>";
+  }).join("");
+  return '<h2>Simulator login</h2><div class="card"><p class="cap">Geser saklar untuk mencoba satu kondisi. Baris yang sesuai di peta dan tabel akan menyala.</p><div class="sws">' + sw +
+    '</div><div class="lamp" id="lamp"><span class="dot"></span><span id="lampt"></span></div></div>';
+}
+function pasangSim(r) {
+  var sws = document.querySelectorAll("#out .sw input");
+  function upd() {
+    var env = {}, key = "";
+    Array.prototype.forEach.call(sws, function (s) { env[s.getAttribute("data-v")] = s.checked; key += s.checked ? "T" : "F"; });
+    var ok = ev(r.tree, env);
+    $("lamp").className = "lamp " + (ok ? "ok" : "no");
+    $("lampt").textContent = ok ? "AKSES DIIZINKAN" : "AKSES DITOLAK";
+    Array.prototype.forEach.call(document.querySelectorAll("#out [data-k]"), function (el) {
+      el.classList.toggle("cur", el.getAttribute("data-k") === key);
+    });
+  }
+  Array.prototype.forEach.call(sws, function (s) { s.addEventListener("change", upd); });
+  upd();
+}
+function pill(v) { return '<span class="pill ' + (v ? "t" : "f") + '">' + (v ? "T" : "F") + "</span>"; }
+function sel(v, c) { return '<td class="' + (c || "") + '">' + pill(v) + "</td>"; }
+function kond(names, vals) { return names.map(function (x, i) { return x + "=" + (vals[i] ? "T" : "F"); }).join(", "); }
+function peta(items) { return '<div class="peta">' + items.join("") + "</div>"; }
+function tabel(heads, body) { return '<div class="wrap"><table><thead><tr>' + heads + "</tr></thead><tbody>" + body + "</tbody></table></div>"; }
+function delay(i) { return ' style="animation-delay:' + Math.min(i * 22, 900) + 'ms"'; }
+
+function kartu(cls, ikon, kecil, judul, teks) {
+  return '<div class="verdict ' + cls + '">' + ikon + "<div><small>" + kecil + "</small><strong>" + judul + "</strong><p>" + teks + "</p></div></div>";
+}
+
+function tampilSatu(r) {
+  var info = {
+    tautologi: ["bad", "Bocor", "TAUTOLOGI", "Selalu benar, yaitu pada semua " + r.n + " kondisi. Jika dipakai sebagai syarat akses, siapa pun selalu diizinkan masuk."],
+    kontradiksi: ["warn", "Mati", "KONTRADIKSI", "Selalu salah, yaitu pada semua " + r.n + " kondisi. Jika dipakai sebagai syarat akses, tidak ada yang bisa masuk."],
+    kontingensi: ["ok", "Wajar", "KONTINGENSI", "Benar pada " + r.nT + " dari " + r.n + " kondisi. Akses hanya diberikan jika kondisi tertentu terpenuhi."]
+  }[r.jenis];
+  var last = r.labels.length - 1;
+  var heads = r.names.map(function (n) { return "<th>" + n + "</th>"; }).join("") +
+    r.labels.map(function (l, i) { return '<th class="' + (i === last ? "r" : "") + '">' + l + "</th>"; }).join("");
+  var body = r.rows.map(function (row, i) {
+    return "<tr data-k=\"" + kunci(row.v) + "\"" + delay(i) + ">" + row.v.map(function (v) { return sel(v); }).join("") +
+      row.s.map(function (v, k) { return sel(v, k === last ? "rc" : ""); }).join("") + "</tr>";
+  }).join("");
+  var kotak = r.rows.map(function (row, i) {
+    return '<i data-k="' + kunci(row.v) + '" class="' + (row.s[last] ? "t" : "") + '" style="animation-delay:' + Math.min(i * 16, 700) + 'ms" title="' + kond(r.names, row.v) + '"></i>';
+  });
+  return kartu(info[0], IKON[info[0]], info[2], info[1], info[3]) +
+    '<div class="chips"><span>' + r.n + " kondisi</span><span>" + r.nT + " memberi akses (T)</span><span>" + (r.n - r.nT) + " menolak (F)</span></div>" + simHtml(r) +
+    "<h2>Peta kondisi</h2>" + peta(kotak) +
+    '<p class="cap">Setiap kotak adalah satu baris tabel. Hijau berarti akses diberikan. Arahkan kursor untuk melihat kondisinya.</p>' +
+    "<h2>Tabel kebenaran</h2>" + tabel(heads, body);
+}
+
+function tampilDua(r) {
+  var v = r.sama
+    ? kartu("ok", IKON.eq, "EKUIVALEN", "Ekuivalen", "Kedua aturan menghasilkan keputusan yang sama pada semua " + r.n + " kondisi.")
+    : kartu("bad", IKON.ne, "TIDAK EKUIVALEN", "Berbeda", "Kedua aturan berbeda pada " + r.diff + " dari " + r.n + " kondisi. Contoh: " + r.contoh + ".");
+  var heads = r.names.map(function (n) { return "<th>" + n + "</th>"; }).join("") + '<th class="r">' + r.la + "</th><th>" + r.lb + "</th>";
+  var body = r.rows.map(function (row, i) {
+    return '<tr class="' + (row.beda ? "diff" : "") + '"' + delay(i) + ">" + row.v.map(function (x) { return sel(x); }).join("") + sel(row.a, "rc") + sel(row.b) + "</tr>";
+  }).join("");
+  var kotak = r.rows.map(function (row) { return '<i class="' + (row.beda ? "x" : "t") + '" title="' + kond(r.names, row.v) + '"></i>'; });
+  return v + "<h2>Peta kesamaan</h2>" + peta(kotak) +
+    '<p class="cap">Hijau berarti kedua aturan memberi keputusan sama pada baris itu. Merah berarti berbeda.</p>' +
+    "<h2>Tabel kebenaran</h2>" + tabel(heads, body);
+}
+
+var mode = 1, aktif = $("a");
+setHero("");
+
+function setMode(m) {
+  mode = m;
+  $("m1").className = m === 1 ? "on" : "";
+  $("m2").className = m === 2 ? "on" : "";
+  $("gb").style.display = m === 2 ? "block" : "none";
+  $("la").textContent = m === 2 ? "ATURAN PERTAMA" : "ATURAN AKSES";
+  $("go").textContent = m === 2 ? "Bandingkan aturan" : "Uji aturan";
+  $("out").innerHTML = ""; $("err").textContent = ""; setHero("");
+}
+
+function jalankan() {
+  try {
+    $("err").textContent = "";
+    if (mode === 1) {
+      var r = hitungSatu($("a").value), kls = {tautologi: "bad", kontradiksi: "warn", kontingensi: "ok"}[r.jenis];
+      $("out").innerHTML = tampilSatu(r); pasangSim(r); setHero(kls, IKON[kls]);
+    } else {
+      var d = hitungDua($("a").value, $("b").value);
+      $("out").innerHTML = tampilDua(d); setHero(d.sama ? "ok" : "bad", d.sama ? IKON.eq : IKON.ne);
+    }
+    $("out").scrollIntoView({behavior: "smooth", block: "start"});
+  } catch (e) {
+    $("out").innerHTML = "";
+    $("err").textContent = e.message;
+  }
+}
+
+function sisip(t) {
+  var el = aktif, s = el.selectionStart, e = el.selectionEnd;
+  el.value = el.value.slice(0, s) + t + el.value.slice(e);
+  el.focus(); el.selectionStart = el.selectionEnd = s + t.length;
+}
+
+function hapusSatu() {
+  var el = aktif, s = el.selectionStart, e = el.selectionEnd;
+  if (s === e && s > 0) s--;
+  el.value = el.value.slice(0, s) + el.value.slice(e);
+  el.focus(); el.selectionStart = el.selectionEnd = s;
+}
+
+var CONTOH = {1: [1, "p ∧ (q ∨ r)", ""], 2: [1, "p ∨ ¬p", ""], 3: [1, "p ∧ ¬p", ""], 4: [2, "¬(p ∧ q)", "¬p ∨ ¬q"]};
+
+$("a").addEventListener("focus", function () { aktif = $("a"); });
+$("b").addEventListener("focus", function () { aktif = $("b"); });
+$("m1").addEventListener("click", function () { setMode(1); });
+$("m2").addEventListener("click", function () { setMode(2); });
+$("go").addEventListener("click", jalankan);
+$("del").addEventListener("click", hapusSatu);
+$("clr").addEventListener("click", function () { aktif.value = ""; aktif.focus(); });
+["a", "b"].forEach(function (id) {
+  $(id).addEventListener("keydown", function (e) { if (e.key === "Enter") jalankan(); });
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-i]"), function (b) {
+  b.addEventListener("click", function () { sisip(b.getAttribute("data-i")); });
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-s]"), function (b) {
+  b.addEventListener("click", function () {
+    var c = CONTOH[b.getAttribute("data-s")];
+    setMode(c[0]); $("a").value = c[1]; $("b").value = c[2]; jalankan();
+  });
+});
+</script>
+</body>
+</html>
